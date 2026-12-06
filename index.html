@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Kindle 8 Clock</title>
 <style>
-html,body {
+html,body{
  margin:0;
  padding:0;
  width:100%;
@@ -15,7 +15,7 @@ html,body {
  color:black;
  font-family:Arial,sans-serif;
 }
-#clock {
+#clock{
  position:absolute;
  left:50%;
  top:50%;
@@ -26,45 +26,165 @@ html,body {
  -webkit-transform-origin:center center;
  transform-origin:center center;
 }
-#content {
+#weather{
+ position:absolute;
+ top:18px;
+ right:24px;
+ font-size:34px;
+ white-space:nowrap;
+}
+#content{
  position:absolute;
  left:0;
- top:50%;
+ top:54%;
  width:100%;
 }
-#time {
- font-size:280px;
+#time{
+ font-size:300px;
  font-weight:bold;
  line-height:1;
  white-space:nowrap;
 }
-#date {
- font-size:88px;
- margin-top:20px;
+#date{
+ font-size:68px;
+ margin-top:16px;
+ white-space:nowrap;
+}
+#lunar{
+ font-size:52px;
+ margin-top:12px;
  white-space:nowrap;
 }
 </style>
 </head>
 <body>
 <div id="clock">
+ <div id="weather">广州 --°C</div>
  <div id="content">
   <div id="time">00:00</div>
-  <div id="date">日期加载中</div>
+  <div id="date"></div>
+  <div id="lunar"></div>
  </div>
 </div>
 <script>
 var days=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
-function pad(n){return n<10?"0"+n:""+n;}
+var lunarInfo=[
+0x07954,0x06aa0,0x0ad50,0x05b52,
+0x04b60,0x0a6e6,0x0a4e0,0x0d260,
+0x0ea65,0x0d530,0x05aa0
+];
+var months=["正","二","三","四","五","六","七","八","九","十","冬","腊"];
+var nums=["一","二","三","四","五","六","七","八","九","十"];
+function pad(n){
+ return n<10?"0"+n:""+n;
+}
+function monthDays(info,m){
+ return (info & (0x10000 >> m))?30:29;
+}
+function leapDays(info){
+ return (info & 15)?((info & 0x10000)?30:29):0;
+}
+function yearDays(info){
+ var sum=0;
+ for(var m=1;m<=12;m++){
+  sum+=monthDays(info,m);
+ }
+ return sum+leapDays(info);
+}
+function dayName(d){
+ if(d==10)return "初十";
+ if(d==20)return "二十";
+ if(d==30)return "三十";
+ if(d<10)return "初"+nums[d-1];
+ if(d<20)return "十"+nums[d-11];
+ return "廿"+nums[d-21];
+}
+function lunarDate(y,m,d){
+ var offset=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(2020,0,25))/86400000);
+ if(offset<0)return "";
+ var i=0;
+ while(i<lunarInfo.length && offset>=yearDays(lunarInfo[i])){
+  offset-=yearDays(lunarInfo[i]);
+  i++;
+ }
+ if(i>=lunarInfo.length)return "";
+ var info=lunarInfo[i];
+ var leap=info & 15;
+ for(var n=1;n<=12;n++){
+  var len=monthDays(info,n);
+  if(offset<len){
+   return "农历 "+months[n-1]+"月"+dayName(offset+1);
+  }
+  offset-=len;
+  if(n==leap){
+   len=leapDays(info);
+   if(offset<len){
+    return "农历 闰"+months[n-1]+"月"+dayName(offset+1);
+   }
+   offset-=len;
+  }
+ }
+ return "";
+}
+var lastTime="";
+var lastDate="";
 function updateClock(){
- var now=new Date();
- var utc=now.getTime()+now.getTimezoneOffset()*60000;
- var d=new Date(utc+8*3600000);
- document.getElementById("time").innerHTML=
- pad(d.getHours())+":"+pad(d.getMinutes());
- document.getElementById("date").innerHTML=
- d.getFullYear()+"."+
- pad(d.getMonth()+1)+"."+
- pad(d.getDate())+" "+days[d.getDay()];
+ var d=new Date(new Date().getTime()+8*3600000);
+ var y=d.getUTCFullYear();
+ var m=d.getUTCMonth()+1;
+ var day=d.getUTCDate();
+ var t=pad(d.getUTCHours())+":"+pad(d.getUTCMinutes());
+ var date=y+"."+pad(m)+"."+pad(day)+" "+days[d.getUTCDay()];
+ if(t!=lastTime){
+  document.getElementById("time").innerHTML=t;
+  lastTime=t;
+ }
+ if(date!=lastDate){
+  document.getElementById("date").innerHTML=date;
+  document.getElementById("lunar").innerHTML=lunarDate(y,m,day);
+  lastDate=date;
+  layout();
+ }
+}
+function weatherName(c){
+ if(c===0)return "☀ 晴";
+ if(c===1||c===2)return "☁ 多云";
+ if(c===3)return "☁ 阴";
+ if(c===45||c===48)return "雾";
+ if(c>=51&&c<=57)return "小雨";
+ if(c>=61&&c<=67)return "雨";
+ if(c>=71&&c<=77)return "雪";
+ if(c>=80&&c<=82)return "阵雨";
+ if(c===85||c===86)return "阵雪";
+ if(c>=95)return "雷雨";
+ return "";
+}
+function updateWeather(){
+ var el=document.getElementById("weather");
+ try{
+  var xhr=new XMLHttpRequest();
+  var url="https://api.open-meteo.com/v1/forecast?latitude=23.1291&longitude=113.2644&current_weather=true&timezone=Asia%2FShanghai";
+  xhr.open("GET",url,true);
+  xhr.onreadystatechange=function(){
+   if(xhr.readyState===4){
+    if(xhr.status===200){
+     try{
+      var data=JSON.parse(xhr.responseText);
+      var w=data.current_weather;
+      if(w&&typeof w.temperature==="number"){
+       el.innerHTML="广州 "+weatherName(w.weathercode)+" "+Math.round(w.temperature)+"°C";
+       return;
+      }
+     }catch(e){}
+    }
+    el.innerHTML="广州 --°C";
+   }
+  };
+  xhr.onerror=function(){el.innerHTML="广州 --°C";};
+  xhr.send(null);
+ }catch(e){
+  el.innerHTML="广州 --°C";
+ }
 }
 function layout(){
  var w=window.innerWidth;
@@ -84,8 +204,9 @@ function layout(){
 }
 updateClock();
 layout();
+updateWeather();
 setInterval(updateClock,1000);
-setInterval(layout,60000);
+setInterval(updateWeather,1800000);
 window.onresize=layout;
 </script>
 </body>
