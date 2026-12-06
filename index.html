@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Kindle 8 Clock Pro</title>
+<title>Kindle 8 Clock V10</title>
 
 <style>
 html,body {
@@ -44,7 +44,16 @@ html,body {
   white-space:nowrap;
 }
 
-#topinfo {
+#time {
+  font-size:290px;
+  font-weight:bold;
+  line-height:1.05;
+  letter-spacing:-8px;
+  margin-top:12px;
+  white-space:nowrap;
+}
+
+#bottom {
   width:94%;
   margin:22px auto 0;
   display:table;
@@ -87,15 +96,6 @@ html,body {
   font-size:32px;
   line-height:1.5;
 }
-
-#time {
-  font-size:290px;
-  font-weight:bold;
-  line-height:1.05;
-  letter-spacing:-8px;
-  margin-top:24px;
-  white-space:nowrap;
-}
 </style>
 </head>
 
@@ -106,7 +106,9 @@ html,body {
 
     <div id="date">正在加载日期</div>
 
-    <div id="topinfo">
+    <div id="time">00:00</div>
+
+    <div id="bottom">
 
       <div id="left">
         <div id="lunar">农历 --</div>
@@ -119,9 +121,6 @@ html,body {
       </div>
 
     </div>
-
-    <div id="time">00:00</div>
-
   </div>
 </div>
 
@@ -313,6 +312,7 @@ function weatherIcon(code){
 }
 
 var weatherLoaded=false;
+var lastWeather="";
 
 function updateWeather(){
 
@@ -340,14 +340,21 @@ function updateWeather(){
             var data=JSON.parse(xhr.responseText);
             var weather=data.current_weather;
 
+            if(!weather ||
+               typeof weather.temperature!=="number"){
+              weatherError();
+              return;
+            }
+
             var temp=Math.round(weather.temperature);
             var code=weather.weathercode;
             var name=weatherName(code);
             var icon=weatherIcon(code);
 
-            setText("weather",
-              "广州 "+icon+" "+name+" "+temp+"°C"
-            );
+            lastWeather=
+              "广州 "+icon+" "+name+" "+temp+"°C";
+
+            setText("weather",lastWeather);
 
             weatherLoaded=true;
 
@@ -376,7 +383,7 @@ function weatherError(){
   if(!weatherLoaded){
     setText("weather","广州 天气暂不可用");
   }else{
-    setText("weather","广州 天气更新失败");
+    setText("weather",lastWeather+"*");
   }
 }
 
