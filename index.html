@@ -26,17 +26,10 @@ html,body{
  -webkit-transform-origin:center center;
  transform-origin:center center;
 }
-#weather{
- position:absolute;
- top:18px;
- right:24px;
- font-size:34px;
- white-space:nowrap;
-}
 #content{
  position:absolute;
  left:0;
- top:54%;
+ top:50%;
  width:100%;
 }
 #time{
@@ -47,23 +40,32 @@ html,body{
 }
 #date{
  font-size:68px;
+ line-height:1.2;
  margin-top:16px;
  white-space:nowrap;
 }
 #lunar{
  font-size:52px;
+ line-height:1.2;
  margin-top:12px;
+ white-space:nowrap;
+}
+#weather{
+ font-size:40px;
+ line-height:1.2;
+ margin-top:18px;
+ text-align:center;
  white-space:nowrap;
 }
 </style>
 </head>
 <body>
 <div id="clock">
- <div id="weather">广州 --°C</div>
  <div id="content">
   <div id="time">00:00</div>
   <div id="date"></div>
   <div id="lunar"></div>
+  <div id="weather">广州 --°C</div>
  </div>
 </div>
 <script>
@@ -75,15 +77,19 @@ var lunarInfo=[
 ];
 var months=["正","二","三","四","五","六","七","八","九","十","冬","腊"];
 var nums=["一","二","三","四","五","六","七","八","九","十"];
+
 function pad(n){
  return n<10?"0"+n:""+n;
 }
+
 function monthDays(info,m){
  return (info & (0x10000 >> m))?30:29;
 }
+
 function leapDays(info){
  return (info & 15)?((info & 0x10000)?30:29):0;
 }
+
 function yearDays(info){
  var sum=0;
  for(var m=1;m<=12;m++){
@@ -91,6 +97,7 @@ function yearDays(info){
  }
  return sum+leapDays(info);
 }
+
 function dayName(d){
  if(d==10)return "初十";
  if(d==20)return "二十";
@@ -99,6 +106,7 @@ function dayName(d){
  if(d<20)return "十"+nums[d-11];
  return "廿"+nums[d-21];
 }
+
 function lunarDate(y,m,d){
  var offset=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(2020,0,25))/86400000);
  if(offset<0)return "";
@@ -126,8 +134,10 @@ function lunarDate(y,m,d){
  }
  return "";
 }
+
 var lastTime="";
 var lastDate="";
+
 function updateClock(){
  var d=new Date(new Date().getTime()+8*3600000);
  var y=d.getUTCFullYear();
@@ -135,6 +145,7 @@ function updateClock(){
  var day=d.getUTCDate();
  var t=pad(d.getUTCHours())+":"+pad(d.getUTCMinutes());
  var date=y+"."+pad(m)+"."+pad(day)+" "+days[d.getUTCDay()];
+
  if(t!=lastTime){
   document.getElementById("time").innerHTML=t;
   lastTime=t;
@@ -146,6 +157,7 @@ function updateClock(){
   layout();
  }
 }
+
 function weatherName(c){
  if(c===0)return "☀ 晴";
  if(c===1||c===2)return "☁ 多云";
@@ -159,6 +171,7 @@ function weatherName(c){
  if(c>=95)return "雷雨";
  return "";
 }
+
 function updateWeather(){
  var el=document.getElementById("weather");
  try{
@@ -173,6 +186,7 @@ function updateWeather(){
       var w=data.current_weather;
       if(w&&typeof w.temperature==="number"){
        el.innerHTML="广州 "+weatherName(w.weathercode)+" "+Math.round(w.temperature)+"°C";
+       layout();
        return;
       }
      }catch(e){}
@@ -180,12 +194,15 @@ function updateWeather(){
     el.innerHTML="广州 --°C";
    }
   };
-  xhr.onerror=function(){el.innerHTML="广州 --°C";};
+  xhr.onerror=function(){
+   el.innerHTML="广州 --°C";
+  };
   xhr.send(null);
  }catch(e){
   el.innerHTML="广州 --°C";
  }
 }
+
 function layout(){
  var w=window.innerWidth;
  var h=window.innerHeight;
@@ -195,13 +212,17 @@ function layout(){
  var clock=document.getElementById("clock");
  var content=document.getElementById("content");
  var scale=Math.min(cw/800,ch/600);
+
  clock.style.marginLeft="-400px";
  clock.style.marginTop="-300px";
+
  var transform="rotate("+(portrait?90:0)+"deg) scale("+scale+")";
  clock.style.webkitTransform=transform;
  clock.style.transform=transform;
+
  content.style.marginTop=(-content.offsetHeight/2)+"px";
 }
+
 updateClock();
 layout();
 updateWeather();
